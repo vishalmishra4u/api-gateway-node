@@ -1,4 +1,4 @@
-import { rateLimit } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
 import pkg from "ioredis";
 const { createClient } = pkg;
@@ -33,7 +33,7 @@ function createRateLimiter({ windowMs, max, message }) {
       // Rate limit per user if authenticated, else per IP
       // Authenticated key: "user:42" — so a user can't bypass by switching IPs
       // Unauthenticated key: "ip:192.168.1.1"
-      return req.user ? `user:${req.user.id}` : `ip:${req.ip}`;
+      return req.user ? `user:${req.user.id}` : ipKeyGenerator(req);
     },
     handler: (req, res) => {
       res.status(429).json({

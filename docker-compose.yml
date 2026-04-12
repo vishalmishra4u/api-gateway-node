@@ -1,0 +1,31 @@
+services:
+  redis:
+    image: redis:7-alpine        # official Redis image, no setup needed
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data         # persist Redis data across restarts
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build: .                     # builds from your Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env                     # loads your .env file
+    environment:
+      - REDIS_HOST=redis         # "redis" is the hostname — compose networking magic
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy   # waits for Redis to be ready before starting
+    volumes:
+      - .:/app                   # mounts your code (hot reload during dev)
+      - /app/node_modules
+
+volumes:
+  redis_data:
